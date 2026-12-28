@@ -39,7 +39,7 @@ La API trae datos nuevos sola, sin regenerar el seed:
 | Fuente | Qué trae | Módulo |
 |---|---|---|
 | Binance P2P (USDT/BOB) | dólar paralelo: mediana de los 10 primeros avisos de compra y de venta | `src/ingest/p2p.ts` |
-| BCB · TCO | tipo de cambio oficial vigente, «vs fijo 6,96» y la brecha con el paralelo | `src/ingest/bcb.ts` |
+| BCB · TCO | tipo de cambio oficial de cada día (tabla diaria desde el 29-jun-2026), «vs fijo 6,96» y la brecha con el paralelo | `src/ingest/bcb.ts` |
 | INE · IPC base 2016 | inflación a 12 meses y mensual, enero 2018 → último mes | `src/ingest/ine_ipc.ts` |
 | INE · comercio exterior | exportaciones (FOB), importaciones (CIF), balanza mensual, export. de gas, series anuales | `src/ingest/ine_comercio.ts` |
 | EMBI (JP Morgan, serie del BCRD) | spread diario de Bolivia y cierres de año 2015 → hoy | `src/ingest/embi.ts` |

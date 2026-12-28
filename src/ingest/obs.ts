@@ -24,6 +24,22 @@ export async function upsertObs(client: PoolClient, codigo: string, fecha: strin
   return (r.rowCount ?? 0) > 0;
 }
 
+/** Fecha de hoy en Bolivia (UTC−4), YYYY-MM-DD. */
+export const hoyBo = () => new Date(Date.now() - 4 * 3_600_000).toISOString().slice(0, 10);
+
+/** Upsert de una serie completa en una sola consulta. Devuelve cuántas observaciones cambiaron. */
+export async function upsertSerie(client: PoolClient, codigo: string, serie: { fecha: string; valor: number }[]): Promise<number> {
+  const r = await client.query(
+    `INSERT INTO indicador_observaciones (indicador_id, fecha, valor)
+     SELECT i.id, s.fecha, s.valor FROM indicadores i, unnest($2::date[], $3::numeric[]) AS s(fecha, valor) WHERE i.codigo = $1
+     ON CONFLICT (indicador_id, fecha) DO UPDATE SET valor = EXCLUDED.valor
+       WHERE indicador_observaciones.valor IS DISTINCT FROM EXCLUDED.valor
+     RETURNING id`,
+    [codigo, serie.map((o) => o.fecha), serie.map((o) => o.valor)],
+  );
+  return r.rowCount ?? 0;
+}
+
 /**
  * Recalcula delta y etiqueta del último dato contra la observación más reciente
  * con al menos `minDias` de antigüedad (p. ej. 14 días → «−3,5% vs 1-nov»), y

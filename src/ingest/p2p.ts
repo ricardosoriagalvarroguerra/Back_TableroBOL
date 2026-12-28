@@ -3,7 +3,7 @@
 // USDT (precio al que se consigue el dólar), «compra» = avisos de venta.
 import type { PoolClient } from 'pg';
 import { postJson } from './http.ts';
-import { upsertObs, recalcularDelta, fijarAsof } from './obs.ts';
+import { upsertObs, recalcularDelta, fijarAsof, hoyBo } from './obs.ts';
 
 const URL = 'https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search';
 type Resp = { code?: string; data?: { adv: { price: string } }[] };
@@ -18,9 +18,6 @@ async function precios(tradeType: 'BUY' | 'SELL'): Promise<number[]> {
   const r = await postJson<Resp>(URL, { asset: 'USDT', fiat: 'BOB', tradeType, page: 1, rows: 10, payTypes: [], publisherType: null });
   return (r.data ?? []).map((d) => Number(d.adv.price)).filter((v) => Number.isFinite(v) && v > 1 && v < 100);
 }
-
-/** Fecha de hoy en Bolivia (UTC−4). */
-const hoyBo = () => new Date(Date.now() - 4 * 3_600_000).toISOString().slice(0, 10);
 
 export async function ingestarP2p(client: PoolClient): Promise<{ filas: number; mensaje: string }> {
   const [venta, compra] = await Promise.all([precios('BUY'), precios('SELL')]);
