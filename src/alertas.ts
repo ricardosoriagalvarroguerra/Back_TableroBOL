@@ -64,21 +64,21 @@ type Regla = (ctx: Contexto) => Alerta | null;
 
 // ── Reglas · Bolivia ───────────────────────────────────────────────────
 export const REGLAS: Regla[] = [
-  // Tipo de cambio fuera de la banda observada desde octubre (11,6–12,2) o salto brusco.
+  // Tipo de cambio fuera de la banda en la que se mueve desde octubre (11,67–12,12 al 28-dic).
   ({ kpis }) => {
     const k = kpis.usdbob_oficial;
     if (!k) return null;
     if (k.value > 12.3)
-      return { id: 'tco_alto', nivel: 'alta', indicador: k.id, valor: k.value, umbral: 12.3, titulo: `TCO en Bs ${c(k.value, 2)}`, detalle: 'Rompe por arriba la banda de 11,6–12,2 de octubre–noviembre: presión cambiaria.' };
+      return { id: 'tco_alto', nivel: 'alta', indicador: k.id, valor: k.value, umbral: 12.3, titulo: `TCO en Bs ${c(k.value, 2)}`, detalle: 'Rompe por arriba la banda de Bs 11,7–12,1 en la que se movió de octubre a diciembre: presión cambiaria.' };
     if (k.value < 11.4)
-      return { id: 'tco_bajo', nivel: 'media', indicador: k.id, valor: k.value, umbral: 11.4, titulo: `TCO en Bs ${c(k.value, 2)}`, detalle: 'Por debajo de la banda reciente: apreciación o intervención del BCB.' };
+      return { id: 'tco_bajo', nivel: 'media', indicador: k.id, valor: k.value, umbral: 11.4, titulo: `TCO en Bs ${c(k.value, 2)}`, detalle: 'Rompe por abajo la banda de Bs 11,7–12,1 en la que se movió de octubre a diciembre: apreciación o intervención del BCB.' };
     return null;
   },
   ({ kpis }) => {
     const k = kpis.brecha;
     if (!k) return null;
     if (k.value > 5) return { id: 'brecha', nivel: 'alta', indicador: k.id, valor: k.value, umbral: 5, titulo: `Brecha cambiaria de ${c(k.value)}%`, detalle: 'Sobre 5% reaparece el mercado dual: señal de racionamiento de divisas.' };
-    if (k.value > 3) return { id: 'brecha', nivel: 'media', indicador: k.id, valor: k.value, umbral: 3, titulo: `Brecha cambiaria de ${c(k.value)}%`, detalle: 'La brecha se abre por encima del rango habitual del régimen flexible (−2% a +3%).' };
+    if (k.value > 3) return { id: 'brecha', nivel: 'media', indicador: k.id, valor: k.value, umbral: 3, titulo: `Brecha cambiaria de ${c(k.value)}%`, detalle: 'La brecha se abre por encima del rango habitual del régimen flexible (−3% a +3%).' };
     return null;
   },
   ({ kpis }) => {
