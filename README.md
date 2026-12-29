@@ -58,6 +58,12 @@ Los enlaces de las planillas del INE se descubren en cada corrida leyendo la pá
   `Authorization: Bearer $INGEST_TOKEN`.
 - Cada fuente corre en su propia transacción; las corridas quedan en `ingesta_corridas`
   (`GET /api/ingesta` muestra la última de cada fuente) y actualizan `fuente_estado`.
+- **EMBI:** la fuente alterna copias del archivo; si llega una anterior, se conserva el último dato guardado.
+- **Notas viejas con fecha nueva:** Google News a veces repone una nota de meses atrás con la fecha de hoy.
+  Se descarta un suceso de conflicto que ningún otro medio cuenta esa semana y que se parece mucho a una
+  nota de más de 10 días (`src/ingest/refechadas.ts`); el mensaje de la corrida nombra las descartadas.
+  Medido el 29-dic-2026: detecta 22 de 28 notas de mayo–junio puestas con fecha de hoy y quita 1 de 54
+  titulares de conflicto legítimos de diciembre.
 - Si el seed cambia, la base se recarga y la ingesta repone los datos nuevos en el arranque.
 - Para sumar una fuente: un módulo `src/ingest/<fuente>.ts` con `run(client) → { filas, mensaje }`
   y una entrada en `FUENTES_INGESTA` (`src/ingest/index.ts`).

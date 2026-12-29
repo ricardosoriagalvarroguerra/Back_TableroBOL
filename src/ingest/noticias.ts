@@ -4,9 +4,11 @@
 //  · ABC (notas de prensa: transitabilidad y cortes de ruta) y eju.tv.
 // Clasifica cada titular por reglas de palabras clave, evita duplicados y
 // conserva sólo los RECIENTES más nuevos (las noticias curadas del seed se mantienen).
+// Descarta las notas viejas que Google News repone con fecha de hoy (refechadas.ts).
 import type { PoolClient } from 'pg';
 import { createHash } from 'node:crypto';
 import { getText } from './http.ts';
+import { consultaAnterior, esSuceso, original, respaldada } from './refechadas.ts';
 
 const GN = (q: string) => `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=es-419&gl=BO&ceid=BO:es-419`;
 const FEEDS: { url: string; medio?: string }[] = [
@@ -19,6 +21,7 @@ const FEEDS: { url: string; medio?: string }[] = [
 ];
 const MAX_AUTO = 40; // titulares automáticos que se conservan
 const DIAS = 10;
+const MAX_REVISAR = 8; // consultas extra por corrida para detectar notas refechadas
 
 const INTERNACIONALES = /Reuters|Bloomberg|Infobae|EFE|AP News|AFP|Al Jazeera|El País|BBC|CNN|France 24|DW|Swissinfo|Rio Times|América Economía|Prensa Latina/i;
 
@@ -39,7 +42,7 @@ const tag = (item: string, t: string) => {
 
 interface Item { titular: string; medio: string; url: string; fecha: Date; resumen: string }
 
-function parseRss(xml: string, medioFijo?: string): Item[] {
+export function parseRss(xml: string, medioFijo?: string): Item[] {
   const out: Item[] = [];
   for (const item of xml.match(/<item\b[\s\S]*?<\/item>/gi) ?? []) {
     let titular = tag(item, 'title');
@@ -88,8 +91,21 @@ export async function ingestarNoticias(client: PoolClient): Promise<{ filas: num
       return true;
     });
 
+  // sucesos de conflicto que nadie más cubre: ¿es una nota vieja con fecha nueva?
+  const viejas = new Set<Item>();
+  const dudosos = nuevos.slice(0, MAX_AUTO).filter((i) => i.url.includes('news.google.com') && esSuceso(i.titular) && !respaldada(i, items));
+  for (const i of dudosos.slice(0, MAX_REVISAR)) {
+    try {
+      if (original(i, parseRss(await getText(GN(consultaAnterior(i)))))) viejas.add(i);
+    } catch {
+      fallas.push('revisión de notas viejas');
+    }
+    await new Promise((r) => setTimeout(r, 1200));
+  }
+
   let filas = 0;
   for (const i of nuevos) {
+    if (viejas.has(i)) continue;
     const codigo = 'r' + createHash('sha1').update(i.url).digest('hex').slice(0, 10);
     const tipo = INTERNACIONALES.test(i.medio) ? 'internacional' : 'nacional';
     await client.query(`INSERT INTO medios (nombre, tipo) VALUES ($1, $2) ON CONFLICT (nombre) DO NOTHING`, [i.medio, tipo]);
@@ -112,5 +128,5 @@ export async function ingestarNoticias(client: PoolClient): Promise<{ filas: num
        SELECT id FROM noticias WHERE codigo LIKE 'r%' ORDER BY publicado_en DESC LIMIT $1)`,
     [MAX_AUTO],
   );
-  return { filas, mensaje: `${filas} titulares nuevos de ${items.length} leídos${fallas.length ? ` · fallas: ${fallas.join(' · ')}` : ''}` };
+  return { filas, mensaje: `${filas} titulares nuevos de ${items.length} leídos${viejas.size ? ` · descartadas por viejas: ${[...viejas].map((i) => `«${i.titular.slice(0, 70)}»`).join(', ')}` : ''}${fallas.length ? ` · fallas: ${fallas.join(' · ')}` : ''}` };
 }
